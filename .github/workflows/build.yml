@@ -1,0 +1,42 @@
+name: Build ABADYPRO
+
+on:
+  push:
+    branches: [abadypro]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: dotnet build app/ABADYPRO.csproj -c Release -nologo
+
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item app/bin/Release/net48/ABADYPRO.exe out/ABADYPRO.exe
+          if (Test-Path app/bin/Release/net48/ABADYPRO.exe.config) { Copy-Item app/bin/Release/net48/ABADYPRO.exe.config out/ }
+          Compress-Archive -Path out/* -DestinationPath ABADYPRO.zip -Force
+          Get-ChildItem out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ABADYPRO (برنامج الكمبيوتر)
+          path: out/
+
+      - name: Publish download link (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: abadypro
+          name: ABADYPRO (برنامج الكمبيوتر)
+          files: |
+            out/ABADYPRO.exe
+            ABADYPRO.zip
+          make_latest: false
